@@ -1,0 +1,74 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String   @unique
+  password    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  agents      Agent[]
+  payments    Payment[]
+}
+
+model Agent {
+  id              String      @id @default(cuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+
+  // Perfil do agente
+  agentName       String      // Nome da "moça" ou "cara"
+  agentAge        Int
+  agentGender     String      // "feminino" | "masculino"
+
+  // Info sobre o companheiro
+  partnerName     String
+  partnerPhone    String
+  partnerInfo     String      @db.Text  // Contexto: local de trabalho, rotina, etc.
+
+  // Status da conversa
+  status          AgentStatus @default(PENDENTE)
+  verdict         String?     // "FIEL" | "INFIEL" | "INCONCLUSIVO"
+  conversationLog Json?       // Array de mensagens trocadas
+
+  paymentId       String?     @unique
+  payment         Payment?    @relation(fields: [paymentId], references: [id])
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  amount        Int           // em centavos (2900 = R$29)
+  status        PaymentStatus @default(PENDENTE)
+  externalId    String?       // ID do gateway de pagamento
+  agent         Agent?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+enum AgentStatus {
+  PENDENTE
+  ATIVO
+  CONVERSANDO
+  CONCLUIDO
+  ERRO
+}
+
+enum PaymentStatus {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  REEMBOLSADO
+}
